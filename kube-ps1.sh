@@ -25,7 +25,6 @@
 KUBE_PS1_BINARY="${KUBE_PS1_BINARY:-kubectl}"
 KUBE_PS1_SYMBOL_ENABLE="${KUBE_PS1_SYMBOL_ENABLE:-true}"
 KUBE_PS1_SYMBOL_PADDING="${KUBE_PS1_SYMBOL_PADDING:-false}"
-KUBE_PS1_SYMBOL_COLOR="${KUBE_PS1_SYMBOL_COLOR:-}"
 
 KUBE_PS1_NS_ENABLE="${KUBE_PS1_NS_ENABLE:-true}"
 KUBE_PS1_CONTEXT_ENABLE="${KUBE_PS1_CONTEXT_ENABLE:-true}"
@@ -77,72 +76,6 @@ _kube_ps1_init() {
   esac
 }
 
-_kube_ps1_color_fg() {
-  local _KUBE_PS1_FG_CODE
-  case "${1}" in
-    black) _KUBE_PS1_FG_CODE=0;;
-    red) _KUBE_PS1_FG_CODE=1;;
-    green) _KUBE_PS1_FG_CODE=2;;
-    yellow) _KUBE_PS1_FG_CODE=3;;
-    blue) _KUBE_PS1_FG_CODE=4;;
-    magenta) _KUBE_PS1_FG_CODE=5;;
-    cyan) _KUBE_PS1_FG_CODE=6;;
-    white) _KUBE_PS1_FG_CODE=7;;
-    # 256
-    [0-9]|[1-9][0-9]|[1][0-9][0-9]|[2][0-4][0-9]|[2][5][0-6]) _KUBE_PS1_FG_CODE="${1}";;
-    *) _KUBE_PS1_FG_CODE=default
-  esac
-
-  if [[ "${_KUBE_PS1_FG_CODE}" == "default" ]]; then
-    _KUBE_PS1_FG_CODE="${_KUBE_PS1_DEFAULT_FG}"
-    return
-  elif [[ "$(_kube_ps1_shell_type)" == "zsh" ]]; then
-    _KUBE_PS1_FG_CODE="%F{$_KUBE_PS1_FG_CODE}"
-  elif [[ "$(_kube_ps1_shell_type)" == "bash" ]]; then
-    if tput setaf 1 &> /dev/null; then
-      _KUBE_PS1_FG_CODE="$(tput setaf "${_KUBE_PS1_FG_CODE}")"
-    elif [[ $_KUBE_PS1_FG_CODE -ge 0 ]] && [[ $_KUBE_PS1_FG_CODE -le 256 ]]; then
-      _KUBE_PS1_FG_CODE="\033[38;5;${_KUBE_PS1_FG_CODE}m"
-    else
-      _KUBE_PS1_FG_CODE="${_KUBE_PS1_DEFAULT_FG}"
-    fi
-  fi
-  echo "${_KUBE_PS1_OPEN_ESC}${_KUBE_PS1_FG_CODE}${_KUBE_PS1_CLOSE_ESC}"
-}
-
-_kube_ps1_color_bg() {
-  local _KUBE_PS1_BG_CODE
-  case "${1}" in
-    black) _KUBE_PS1_BG_CODE=0;;
-    red) _KUBE_PS1_BG_CODE=1;;
-    green) _KUBE_PS1_BG_CODE=2;;
-    yellow) _KUBE_PS1_BG_CODE=3;;
-    blue) _KUBE_PS1_BG_CODE=4;;
-    magenta) _KUBE_PS1_BG_CODE=5;;
-    cyan) _KUBE_PS1_BG_CODE=6;;
-    white) _KUBE_PS1_BG_CODE=7;;
-    # 256
-    [0-9]|[1-9][0-9]|[1][0-9][0-9]|[2][0-4][0-9]|[2][5][0-6]) _KUBE_PS1_BG_CODE="${1}";;
-    *) _KUBE_PS1_BG_CODE=$'\033[0m';;
-  esac
-
-  if [[ "${_KUBE_PS1_BG_CODE}" == "default" ]]; then
-    _KUBE_PS1_FG_CODE="${_KUBE_PS1_DEFAULT_BG}"
-    return
-  elif [[ "$(_kube_ps1_shell_type)" == "zsh" ]]; then
-    _KUBE_PS1_BG_CODE="%K{$_KUBE_PS1_BG_CODE}"
-  elif [[ "$(_kube_ps1_shell_type)" == "bash" ]]; then
-    if tput setaf 1 &> /dev/null; then
-      _KUBE_PS1_BG_CODE="$(tput setab "${_KUBE_PS1_BG_CODE}")"
-    elif [[ $_KUBE_PS1_BG_CODE -ge 0 ]] && [[ $_KUBE_PS1_BG_CODE -le 256 ]]; then
-      _KUBE_PS1_BG_CODE="\033[48;5;${_KUBE_PS1_BG_CODE}m"
-    else
-      _KUBE_PS1_BG_CODE="${DEFAULT_BG}"
-    fi
-  fi
-  echo "${_KUBE_PS1_OPEN_ESC}${_KUBE_PS1_BG_CODE}${_KUBE_PS1_CLOSE_ESC}"
-}
-
 _kube_ps1_binary_check() {
   command -v $1 >/dev/null
 }
@@ -157,10 +90,7 @@ _kube_ps1_symbol() {
   local symbol_default=$'\u2388'
   local symbol_img="☸️" 
   local k8s_glyph=$'\Uf10fe'
-  local k8s_symbol_color=blue
   local oc_glyph=$'\ue7b7'
-  local oc_symbol_color=red
-  local custom_symbol_color="${KUBE_PS1_SYMBOL_COLOR:-$k8s_symbol_color}"
 
   # Choose the symbol based on the provided argument or environment variable
   case "${symbol_arg}" in
@@ -168,16 +98,16 @@ _kube_ps1_symbol() {
       symbol="${symbol_img}"
       ;;
     "k8s")
-      symbol="$(_kube_ps1_color_fg "${custom_symbol_color}")${k8s_glyph}${KUBE_PS1_RESET_COLOR}"
+      symbol="${k8s_glyph}"
       ;;
     "oc")
-      symbol="$(_kube_ps1_color_fg ${oc_symbol_color})${oc_glyph}${KUBE_PS1_RESET_COLOR}"
+      symbol="{oc_glyph}"
       ;;
     *)
       case "$(_kube_ps1_shell_type)" in
         bash)
           if ((BASH_VERSINFO[0] >= 4)) && [[ $'\u2388' != "\\u2388" ]]; then
-            symbol="$(_kube_ps1_color_fg $custom_symbol_color)${symbol_default}${KUBE_PS1_RESET_COLOR}"
+            symbol="${symbol_default}"
             symbol_img=$'\u2638\ufe0f'
           else
             symbol=$'\xE2\x8E\x88'
@@ -185,7 +115,7 @@ _kube_ps1_symbol() {
           fi
           ;;
         zsh)
-          symbol="$(_kube_ps1_color_fg $custom_symbol_color)${symbol_default}${KUBE_PS1_RESET_COLOR}"
+          symbol="${symbol_default}"
           symbol_img="☸️"
           ;;
         *)
@@ -382,17 +312,9 @@ kube_ps1() {
 
 
   local KUBE_PS1
-  local KUBE_PS1_RESET_COLOR="${_KUBE_PS1_OPEN_ESC}${_KUBE_PS1_DEFAULT_FG}${_KUBE_PS1_CLOSE_ESC}"
-
-  # Background Color
-  [[ -n "${KUBE_PS1_BG_COLOR}" ]] && KUBE_PS1+="$(_kube_ps1_color_bg "${KUBE_PS1_BG_COLOR}")"
 
   # Prefix
-  if [[ -z "${KUBE_PS1_PREFIX_COLOR:-}" ]] && [[ -n "${KUBE_PS1_PREFIX}" ]]; then
-      KUBE_PS1+="${KUBE_PS1_PREFIX}"
-  else
-      KUBE_PS1+="$(_kube_ps1_color_fg "${KUBE_PS1_PREFIX_COLOR}")${KUBE_PS1_PREFIX}${KUBE_PS1_RESET_COLOR}"
-  fi
+  KUBE_PS1+="${KUBE_PS1_PREFIX}"
 
   # Symbol
   KUBE_PS1+="$(_kube_ps1_symbol)"
@@ -403,7 +325,7 @@ kube_ps1() {
 
   # Context
   if [[ "${KUBE_PS1_CONTEXT_ENABLE}" == true ]]; then
-    KUBE_PS1+="$(_kube_ps1_color_fg "${KUBE_PS1_CTX_COLOR:-red}")${KUBE_PS1_CONTEXT}${KUBE_PS1_RESET_COLOR}"
+    KUBE_PS1+="%B${KUBE_PS1_CONTEXT}%b"
   fi
 
   # Namespace
@@ -411,18 +333,11 @@ kube_ps1() {
     if [[ -n "${KUBE_PS1_DIVIDER}" ]] && [[ "${KUBE_PS1_CONTEXT_ENABLE}" == true ]]; then
       KUBE_PS1+="${KUBE_PS1_DIVIDER}"
     fi
-    KUBE_PS1+="$(_kube_ps1_color_fg "${KUBE_PS1_NS_COLOR:-cyan}")${KUBE_PS1_NAMESPACE}${KUBE_PS1_RESET_COLOR}"
+    KUBE_PS1+="${KUBE_PS1_NAMESPACE}"
   fi
 
   # Suffix
-  if [[ -z "${KUBE_PS1_SUFFIX_COLOR:-}" ]] && [[ -n "${KUBE_PS1_SUFFIX}" ]]; then
-      KUBE_PS1+="${KUBE_PS1_SUFFIX}"
-  else
-      KUBE_PS1+="$(_kube_ps1_color_fg "${KUBE_PS1_SUFFIX_COLOR}")${KUBE_PS1_SUFFIX}${KUBE_PS1_RESET_COLOR}"
-  fi
+  KUBE_PS1+="${KUBE_PS1_SUFFIX}"
 
-  # Close Background color if defined
-  [[ -n "${KUBE_PS1_BG_COLOR}" ]] && KUBE_PS1+="${_KUBE_PS1_OPEN_ESC}${_KUBE_PS1_DEFAULT_BG}${_KUBE_PS1_CLOSE_ESC}"
-
-  echo "${KUBE_PS1}"
+  echo "${KUBE_PS1} "
 }
